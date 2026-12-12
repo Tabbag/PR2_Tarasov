@@ -1,14 +1,23 @@
-"""Балансировщик шлюза. handle() решает, какой копии приложения отдать запрос.
-
-backends - список адресов; send(адрес) -> (статус, тело, заголовки), статус 0 - копия не ответила;
-method - GET или POST; headers - заголовки запроса (может быть Idempotency-Key).
-Исходная версия просто чередует копии по кругу.
-"""
 import itertools
 
 _counter = itertools.count()
 
 
 def handle(backends, send, method, headers):
-    backend = backends[next(_counter) % len(backends)]
-    return send(backend)
+    start = next(_counter) % len(backends)
+
+    can_retry = (
+        method.upper() == "GET"
+        or bool(headers.get("Idempotency-Key"))
+    )
+
+    attempts = len(backends) if can_retry else 1
+
+    for i in range(attempts):
+        backend = backends[(start + i) % len(backends)]
+        result = send(backend)
+
+        if result[0] != 0:
+            return result
+
+    return result
