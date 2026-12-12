@@ -1,15 +1,18 @@
-"""Объединение показаний трёх датчиков.
-
-readings - список из трёх значений (число или None, если датчик не ответил);
-low, high - допустимый диапазон (границы включительно); tolerance - допустимое расхождение.
-Верните (значение, состояние):
-  "ok"       - годных значений три и max - min <= tolerance; значение - медиана;
-  "degraded" - годных два, или три, но расходятся больше tolerance; значение - медиана годных
-               (для двух значений медиана - их среднее);
-  "safe"     - годных меньше двух; значение None.
-Исходная версия верит первому датчику.
-"""
+from statistics import median
 
 
 def aggregate(readings, low, high, tolerance):
-    return readings[0], "ok"
+    valid = [
+        x for x in readings
+        if x is not None and low <= x <= high
+    ]
+
+    if len(valid) < 2:
+        return None, "safe"
+
+    value = median(valid)
+
+    if len(valid) == 3 and max(valid) - min(valid) <= tolerance:
+        return value, "ok"
+
+    return value, "degraded"
