@@ -1,0 +1,7 @@
+.env
+__pycache__/
+*.pyc
+/PR2_*.zip
+report/*.html
+report/repo.bundle
+work/data/backups/

@@ -1,0 +1,86 @@
+name: pr2
+
+x-service: &service
+  build:
+    context: .
+    dockerfile: stand/Dockerfile
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: stand/Dockerfile
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  command: python app.py
+  volumes:
+    - ./work/app:/srv/work_app:ro
+  networks: [front, data, field]
+
+x-sensor: &sensor
+  build:
+    context: .
+    dockerfile: stand/Dockerfile
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  command: python sensor.py
+  networks: [field]
+
+services:
+  gateway:
+    <<: *service
+    command: python gateway.py
+    environment:
+      SERVICE: gateway
+      TZ: ${TZ}
+      SEED: ${SEED}
+      STUDENT: ${STUDENT:?сначала выполните python lab.py init}
+      GROUP: ${GROUP}
+      VCODE: ${VCODE}
+    volumes:
+      - ./work/gateway:/srv/work_gateway:ro
+    ports:
+      - "127.0.0.1:${PORT}:8000"
+    networks: [public, front]
+
+  app1:
+    <<: *app
+    environment: {SERVICE: app1, TZ: "${TZ}"}
+  app2:
+    <<: *app
+    environment: {SERVICE: app2, TZ: "${TZ}"}
+  app3:
+    <<: *app
+    environment: {SERVICE: app3, TZ: "${TZ}"}
+
+  ledger:
+    <<: *service
+    command: python ledger.py
+    environment: {SERVICE: ledger, TZ: "${TZ}"}
+    volumes:
+      - ./work/ledger:/srv/work_ledger:ro
+      - ledger:/data
+    networks: [data]
+
+  sensor1:
+    <<: *sensor
+    environment: {SERVICE: sensor1, TZ: "${TZ}", SEED: "${SEED}", NUMBER: "1"}
+  sensor2:
+    <<: *sensor
+    environment: {SERVICE: sensor2, TZ: "${TZ}", SEED: "${SEED}", NUMBER: "2"}
+  sensor3:
+    <<: *sensor
+    environment: {SERVICE: sensor3, TZ: "${TZ}", SEED: "${SEED}", NUMBER: "3"}
+
+networks:
+  public:
+  front:
+    internal: true
+  data:
+    internal: true
+  field:
+    internal: true
+
+volumes:
+  ledger:
